@@ -1,0 +1,76 @@
+name: Build and publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:   # builds and tests only, never publishes
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: Wheels (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pypa/cibuildwheel@v4.3.5
+        env:
+          CIBW_SKIP: "cp3??t-*"
+          CIBW_ARCHS_LINUX: auto        # includes 32-bit where the runner can run it
+          CIBW_ARCHS_MACOS: native
+          CIBW_ARCHS_WINDOWS: ${{ matrix.os == 'windows-11-arm' && 'ARM64' || 'AMD64 x86' }}
+          CIBW_ENVIRONMENT: LECATCHULIB_REQUIRE_C=1
+          CIBW_TEST_ENVIRONMENT: EXPECT_C=1
+          CIBW_TEST_COMMAND: >-
+            python -m unittest discover -s {project}/tests &&
+            python {project}/benchmarks/bench.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  fallback:
+    name: Source and pure Python wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Check that the release tag matches the version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          test "${TAG#v}" = "$VERSION"
+      - run: pip install build
+      - run: python -m build --sdist
+      - run: LECATCHULIB_PURE=1 python -m build --wheel
+      - run: pip install dist/*.whl && cd /tmp && python -m unittest discover -s "$GITHUB_WORKSPACE/tests"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-fallback
+          path: dist/*
+
+  publish:
+    name: Publish to PyPI
+    if: github.event_name == 'release'
+    needs: [wheels, fallback]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
