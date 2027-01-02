@@ -1,0 +1,7 @@
+include src/lecatchulib/_speedups.c
+include src/lecatchulib/_bignum.h
+include src/lecatchulib/_fast.h
+recursive-include tests *.py
+recursive-include benchmarks *.py
+include LICENSE
+include README.md
