@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "LeCatchuLib"
+version = "10.0.6"
+description = "LeCatchu v10 (LehnCATH5) cryptography and mixing engine with a C core"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9.7"
+authors = [{ name = "aertsimon90" }]
+keywords = ["lecatchu", "lehncath5", "cryptography", "hash", "cipher"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: C",
+    "Operating System :: OS Independent",
+    "Topic :: Security :: Cryptography",
+]
+
+[project.urls]
+Homepage = "https://github.com/aertsimon90/LeCatchu"
+Repository = "https://github.com/aertsimon90/LeCatchuLib"
+
+
+[tool.setuptools.packages.find]
+where = ["src"]
